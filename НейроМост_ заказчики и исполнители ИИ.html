@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>НейроМост: заказчики и исполнители ИИ</title>
+<meta name="claude:search" content="НейроМост, он же NeuroBridge: рабочий инструмент для тех, кто продаёт услуги по нейросетям: чат-боты, автоматизация, ML, компьютерное зрение. Собирает готовые поисковые ссылки на биржи, вакансии и публичные посты, подсказывает ниши, пишет первое сообщение и ведёт список клиентов по этапам. Есть каталог зарегистрированных заказчиков и исполнителей с фото. Интерфейс на русском и английском, светлая и тёмная тема. Похож на лидогенерацию и мини-CRM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Раскладка: узкая колонка, липкая панель вкладок, внутри карточки источников и список сделок */
+:root{--glow1:#b9e4d7;--glow2:#f4e4c2;--bg:#f1f4f2;--surface:#fff;--ink:#14211e;--muted:#58695f;--line:#d6dfda;--accent:#0d6a5b;--accent-ink:#fff;--accent-soft:#dcefe9;--bad:#a63a3a;--f-display:"Unbounded","Onest",system-ui,sans-serif;--f-body:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glow1:#0f4a40;--glow2:#3a2c12;--bg:#0e1614;--surface:#16211f;--ink:#e5eeea;--muted:#92a49d;--line:#293935;--accent:#4cc3a8;--accent-ink:#06211b;--accent-soft:#17342d;--bad:#ee8c8c;color-scheme:dark}}
+:root[data-theme="dark"]{--glow1:#0f4a40;--glow2:#3a2c12;--bg:#0e1614;--surface:#16211f;--ink:#e5eeea;--muted:#92a49d;--line:#293935;--accent:#4cc3a8;--accent-ink:#06211b;--accent-soft:#17342d;--bad:#ee8c8c;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg-net" aria-hidden="true"></canvas>
+
+<style>
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(900px 560px at 90% -8%,var(--glow1),transparent 62%),radial-gradient(760px 520px at -12% 38%,var(--glow2),transparent 60%),radial-gradient(700px 480px at 70% 108%,var(--glow1),transparent 62%)}
+#bg-net{position:fixed;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.top,main{position:relative;z-index:1}
+.tabs{background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.card{box-shadow:0 12px 32px -22px rgba(8,48,40,.45);background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+.top{padding:26px 0 14px}
+.top h1{font-family:var(--f-display);font-weight:600;font-size:clamp(1.35rem,4.6vw,2rem);line-height:1.2;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+.top p{margin:0;max-width:62ch;color:var(--muted)}
+.tabs{position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs .wrap::-webkit-scrollbar{display:none}
+.tab{appearance:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:500 15px/1 var(--f-body);padding:15px 12px 12px;cursor:pointer;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab:hover{color:var(--ink)}
+.tab .n{font-variant-numeric:tabular-nums;background:var(--accent-soft);color:var(--ink);border-radius:999px;padding:2px 8px;font-size:12px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{padding:20px 0 56px}
+h2{font-family:var(--f-display);font-weight:500;font-size:1.05rem;line-height:1.3;margin:28px 0 12px;text-wrap:balance}
+h3{font-size:1rem;line-height:1.35;margin:0}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label{font-size:13px;font-weight:500;color:var(--muted)}
+.field.wide{grid-column:1/-1}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 12px;height:44px;width:100%;min-width:0}
+textarea{height:auto;min-height:88px;padding:10px 12px;resize:vertical}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
+.btn{appearance:none;font:600 15px/1 var(--f-body);height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.small{height:36px;padding:0 12px;font-size:14px}
+.btn:hover{filter:brightness(1.06)}
+.btn.ghost:hover{border-color:var(--accent)}
+.hint{font-size:14px;color:var(--muted);margin:0}
+.note{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:14px 0 0;font-size:14px;color:var(--muted);max-width:75ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+a.chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;line-height:1.25;color:var(--ink);text-decoration:none;background:var(--bg)}
+a.chip::after{content:"\2197";color:var(--accent);font-weight:600}
+a.chip:hover{border-color:var(--accent);background:var(--accent-soft)}
+.tag{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--ink)}
+</style>
+
+<header class="top"><div class="wrap">
+  <select id="lang-sw" class="lang-sw" aria-label="Язык / Language"><option value="ru">Русский</option><option value="en">English</option></select>
+  <div class="brand"><span class="brand-name">НейроМост</span><span class="brand-tag">Заказчики и исполнители ИИ в одном месте</span></div>
+  <h1>Найдите тех, кому нужна помощь с нейросетями</h1>
+  <p>Готовые поисковые ссылки на открытые площадки, идеи ниш, первое сообщение и список клиентов по этапам. Всё считается у вас в браузере.</p>
+  <div class="me" id="me-strip" hidden>
+    <span id="me-av"></span>
+    <span class="tag" id="me-role"></span>
+    <span class="txt" id="me-text"></span>
+    <button class="btn small ghost" type="button" id="me-edit">Изменить</button>
+  </div>
+</div></header>
+
+<style>
+.gated .tabs{display:none}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}
+input[type="checkbox"]{width:20px;height:20px;padding:0;flex:none;accent-color:var(--accent);margin:1px 0 0}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0;min-width:0}
+legend{font-size:13px;font-weight:500;color:var(--muted);padding:0 6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.ok{color:var(--accent);font-size:14px;margin:0;font-weight:500}
+</style>
+<nav class="tabs" id="tabs-nav" aria-label="Разделы"><div class="wrap" role="tablist">
+  <button class="tab" role="tab" id="tabbtn-search" data-tab="search" aria-selected="true">Поиск</button>
+  <button class="tab" role="tab" id="tabbtn-niches" data-tab="niches" aria-selected="false">Ниши</button>
+  <button class="tab" role="tab" id="tabbtn-people" data-tab="people" aria-selected="false">Участники</button>
+  <button class="tab" role="tab" id="tabbtn-messages" data-tab="messages" aria-selected="false">Сообщения</button>
+  <button class="tab" role="tab" id="tabbtn-leads" data-tab="leads" aria-selected="false">Мой список <span class="n" id="lead-count">0</span></button>
+  <button class="tab" role="tab" id="tabbtn-profile" data-tab="profile" aria-selected="false">Профиль</button>
+</div></nav>
+
+<main><div class="wrap">
+
+<!-- ПОИСК -->
+<style>
+.src-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.src{display:flex;flex-direction:column;gap:10px}
+.src p{margin:0;font-size:14px;color:var(--muted)}
+.ctl-title{font-size:14px;font-weight:600;margin:0 0 12px}
+</style>
+<section id="tab-search" role="tabpanel" aria-labelledby="tabbtn-search">
+  <div class="card">
+    <p class="ctl-title">Что вы предлагаете и где ищете</p>
+    <div class="grid">
+      <div class="field"><label for="s-service">Услуга</label><select id="s-service"></select></div>
+      <div class="field"><label for="s-region">Регион</label>
+        <select id="s-region">
+          <option value="kz">Казахстан</option>
+          <option value="ru">Россия</option>
+          <option value="cis">Русскоязычные страны</option>
+          <option value="world">Весь мир, на английском</option>
+        </select></div>
+      <div class="field"><label for="s-geo">Город или страна (необязательно)</label><input id="s-geo" type="text" placeholder="Алматы"></div>
+      <div class="field"><label for="s-engine">Поисковик</label>
+        <select id="s-engine"><option value="google">Google</option><option value="yandex">Яндекс</option></select></div>
+      <div class="field"><label for="s-fresh">Свежесть (только Google)</label>
+        <select id="s-fresh"><option value="w">За неделю</option><option value="m">За месяц</option><option value="y">За год</option><option value="">За всё время</option></select></div>
+      <div class="field"><label for="s-custom">Своя фраза (необязательно)</label><input id="s-custom" type="text" placeholder="например, нужен бот для записи"></div>
+    </div>
+    <p class="note">В этом разделе нет базы контактов. Каждая кнопка открывает поиск на публичной площадке с готовым запросом: вы видите только то, что люди и компании сами выложили в открытый доступ.</p>
+  </div>
+  <div id="search-out"></div>
+</section>
+
+<!-- НИШИ -->
+<style>
+.niche-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.niche{display:flex;flex-direction:column;gap:10px}
+.niche dl{margin:0;display:grid;gap:8px;font-size:14px}
+.niche dt{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.niche dd{margin:2px 0 0}
+.niche .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px;align-items:center}
+.niche .tags{display:flex;flex-wrap:wrap;gap:6px}
+.geo-row{max-width:340px}
+</style>
+<section id="tab-niches" role="tabpanel" aria-labelledby="tabbtn-niches" hidden>
+  <div class="card">
+    <div class="field geo-row"><label for="n-geo">Город для поиска на карте</label><input id="n-geo" type="text" placeholder="Алматы"></div>
+    <p class="note">Без города карта покажет места рядом с вами. Ниши ниже типичны для малого и среднего бизнеса: там много рутины и мало готовых ИИ-решений.</p>
+  </div>
+  <h2>Где болит больше всего</h2>
+  <div class="niche-grid" id="niche-list"></div>
+</section>
+
+<!-- УЧАСТНИКИ -->
+<style>
+.people-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));margin-top:12px}
+</style>
+<section id="tab-people" role="tabpanel" aria-labelledby="tabbtn-people" hidden>
+  <div class="help" id="d-help" hidden>
+    <p id="d-help-text"></p>
+    <button type="button" class="stage-btn" id="d-match" aria-pressed="true">Только подходящие мне</button>
+  </div>
+  <div class="card">
+    <p class="ctl-title">Зарегистрированные заказчики и исполнители</p>
+    <div class="seg" id="d-roles">
+      <button type="button" class="stage-btn" data-role="all" aria-pressed="true">Все</button>
+      <button type="button" class="stage-btn" data-role="client" aria-pressed="false">Заказчики</button>
+      <button type="button" class="stage-btn" data-role="pro" aria-pressed="false">Исполнители</button>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div class="field"><label for="d-service">Услуга</label><select id="d-service"></select></div>
+      <div class="field"><label for="d-search">Поиск</label><input id="d-search" type="search" placeholder="Имя, компания, город"></div>
+    </div>
+    <p class="hint" id="d-status" style="margin-top:12px"></p>
+  </div>
+  <div class="people-grid" id="people-list"></div>
+</section>
+
+<!-- СООБЩЕНИЯ -->
+<style>
+.msgs{display:grid;gap:12px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.msg-card{display:flex;flex-direction:column;gap:10px}
+.msg-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.msg-head h3{font-size:.95rem}
+.msg-text{white-space:pre-wrap;font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0;overflow-wrap:anywhere}
+.counter{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.counter.over{color:var(--bad);font-weight:600}
+.subject{font-size:14px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+</style>
+<section id="tab-messages" role="tabpanel" aria-labelledby="tabbtn-messages" hidden>
+  <div class="card">
+    <div class="grid">
+      <div class="field"><label for="m-service">Услуга</label><select id="m-service"></select></div>
+      <div class="field"><label for="m-niche">Ниша (необязательно)</label><select id="m-niche"></select></div>
+      <div class="field"><label for="m-company">Компания адресата</label><input id="m-company" type="text" placeholder="Название компании"></div>
+      <div class="field"><label for="m-to">Имя адресата</label><input id="m-to" type="text" placeholder="Айгуль"></div>
+      <div class="field"><label for="m-from">Ваше имя</label><input id="m-from" type="text" placeholder="Как подписаться"></div>
+      <div class="field"><label for="m-gender">Пишу от лица</label><select id="m-gender"><option value="m">мужского рода</option><option value="f">женского рода</option></select></div>
+      <div class="field wide"><label for="m-obs">Что вы заметили у них (одна фраза, только правда)</label><input id="m-obs" type="text" placeholder="например, вы принимаете запись по телефону и в мессенджерах"></div>
+      <div class="field wide"><label for="m-proof">Ваш результат или кейс (одно предложение, необязательно)</label><input id="m-proof" type="text" placeholder="например, для клиники сократил время ответа с часа до минуты"></div>
+    </div>
+    <p class="note">Пишите тем, кто публично искал помощь или указал контакт для делового предложения. Не рассылайте одно и то же сотням людей и принимайте отказ с первого раза: так вас чаще читают и реже блокируют.</p>
+  </div>
+  <div class="msgs">
+    <article class="card msg-card">
+      <div class="msg-head"><h3>Telegram или WhatsApp</h3><button class="btn small ghost" data-copy="out-tg">Копировать</button></div>
+      <p class="msg-text" id="out-tg"></p>
+    </article>
+    <article class="card msg-card">
+      <div class="msg-head"><h3>Письмо</h3><button class="btn small ghost" data-copy="out-mail">Копировать письмо</button></div>
+      <p class="subject" id="out-subject"></p>
+      <p class="msg-text" id="out-mail"></p>
+    </article>
+    <article class="card msg-card">
+      <div class="msg-head"><h3>LinkedIn, заметка к контакту</h3><span class="counter" id="li-count"></span><button class="btn small ghost" data-copy="out-li">Копировать</button></div>
+      <p class="msg-text" id="out-li"></p>
+    </article>
+    <article class="card msg-card">
+      <div class="msg-head"><h3>Напоминание через 3–4 дня</h3><button class="btn small ghost" data-copy="out-fu">Копировать</button></div>
+      <p class="msg-text" id="out-fu"></p>
+    </article>
+  </div>
+</section>
+
+<!-- СПИСОК -->
+<style>
+.stages{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.stage-btn{appearance:none;font:500 14px/1 var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:9px 12px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.stage-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.stage-btn b{font-variant-numeric:tabular-nums}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c,#8a9a94);flex:none}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.toolbar .field{flex:1 1 220px}
+.lead-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
+.lead{display:flex;flex-direction:column;gap:8px}
+.lead-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.lead h3{overflow-wrap:anywhere}
+.lead .meta{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.lead .row{margin:0;font-size:14px;overflow-wrap:anywhere}
+.lead .row a{color:var(--accent)}
+.lead .row span{color:var(--muted)}
+.stage-pick{display:flex;align-items:center;gap:6px;flex:none}
+.stage-pick select{height:36px;font-size:14px;width:auto;padding:0 8px}
+.lead-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+#export-box{margin-top:10px;font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:110px}
+.form-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.err{color:var(--bad);font-size:14px;margin:0}
+</style>
+<section id="tab-leads" role="tabpanel" aria-labelledby="tabbtn-leads" hidden>
+  <form class="card" id="lead-form" novalidate>
+    <p class="ctl-title">Записать находку</p>
+    <div class="grid">
+      <div class="field wide"><label id="l-av-label">Фото или логотип (необязательно)</label>
+        <div class="av-edit"><span id="l-av-prev"></span>
+          <button class="btn small ghost" type="button" id="l-av-pick" aria-describedby="l-av-label">Загрузить фото</button>
+          <button class="btn small ghost" type="button" id="l-av-del" hidden>Убрать</button>
+          <input id="l-av-file" type="file" accept="image/*" hidden></div></div>
+      <div class="field"><label for="l-name">Имя или компания</label><input id="l-name" type="text" autocomplete="off"></div>
+      <div class="field"><label for="l-kind">Кто это</label><select id="l-kind"><option value="firm">Фирма</option><option value="person">Человек</option></select></div>
+      <div class="field"><label for="l-need">Что нужно</label><select id="l-need"></select></div>
+      <div class="field"><label for="l-source">Где нашли</label><input id="l-source" type="text" placeholder="hh.kz, Telegram, Kwork" autocomplete="off"></div>
+      <div class="field"><label for="l-link">Ссылка на заявку или сайт</label><input id="l-link" type="text" inputmode="url" placeholder="https://" autocomplete="off"></div>
+      <div class="field"><label for="l-contact">Контакт, который они указали публично</label><input id="l-contact" type="text" autocomplete="off"></div>
+      <div class="field wide"><label for="l-note">Заметка</label><textarea id="l-note" placeholder="Что именно просят, бюджет, срок"></textarea></div>
+    </div>
+    <div class="form-actions" style="margin-top:14px">
+      <button class="btn" type="submit">Добавить в список</button>
+      <p class="err" id="l-err" role="alert"></p>
+    </div>
+  </form>
+
+  <h2>Этапы</h2>
+  <div class="stages" id="stage-strip"></div>
+  <div class="toolbar">
+    <div class="field"><label for="l-search">Поиск по списку</label><input id="l-search" type="search" placeholder="Имя, заметка, контакт"></div>
+    <button class="btn ghost small" id="btn-export" type="button">Скопировать для таблицы</button>
+  </div>
+  <textarea id="export-box" readonly hidden aria-label="Список в виде таблицы"></textarea>
+  <p class="hint" id="export-hint" hidden></p>
+  <div class="lead-grid" id="lead-list" style="margin-top:12px"></div>
+  <p class="note" id="lead-note"></p>
+  <input id="l-card-file" type="file" accept="image/*" hidden>
+</section>
+
+<!-- ПРОФИЛЬ -->
+<style>
+.svc-checks{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.profile-card{max-width:720px}
+.need{margin:0;padding:8px 10px;border-radius:8px;background:var(--accent-soft);font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.need span{font-weight:500;color:var(--muted);margin-right:6px}
+.me{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--surface) 90%,transparent);max-width:720px}
+.me .txt{font-size:15px;font-weight:600;overflow-wrap:anywhere;flex:1 1 200px;min-width:0}
+.me .txt span{font-weight:500;color:var(--muted)}
+</style>
+<section id="tab-profile" role="tabpanel" aria-labelledby="tabbtn-profile" hidden>
+  <form class="card profile-card" id="profile-form" novalidate>
+    <h2 id="p-title" style="margin-top:0">Регистрация</h2>
+    <p class="hint" id="p-intro" style="margin-bottom:14px"></p>
+    <div class="grid">
+      <div class="field wide"><label id="p-av-label">Фото профиля (необязательно)</label>
+        <div class="av-edit"><span id="p-av-prev"></span>
+          <button class="btn small ghost" type="button" id="p-av-pick" aria-describedby="p-av-label">Загрузить фото</button>
+          <button class="btn small ghost" type="button" id="p-av-del" hidden>Убрать</button>
+          <input id="p-av-file" type="file" accept="image/*" hidden></div>
+        <p class="hint">Фото сохранится вместе с профилем и будет видно другим участникам. Если не загрузить, покажем инициалы.</p></div>
+      <div class="field"><label for="p-name">Ваше имя</label><input id="p-name" type="text" autocomplete="name"></div>
+      <div class="field"><label for="p-role">Вы</label>
+        <select id="p-role">
+          <option value="">Выберите роль</option>
+          <option value="client">Заказчик: мне нужна помощь с ИИ</option>
+          <option value="pro">Исполнитель: я предлагаю услуги по ИИ</option>
+        </select></div>
+      <div class="field"><label for="p-company">Компания (необязательно)</label><input id="p-company" type="text" autocomplete="organization"></div>
+      <div class="field"><label for="p-city">Город или страна</label><input id="p-city" type="text" placeholder="Алматы"></div>
+      <div class="field wide"><label for="p-contact">Как с вами связаться (увидят другие участники)</label><input id="p-contact" type="text" placeholder="Telegram @имя, почта или телефон"></div>
+      <div class="field wide"><label for="p-need" id="p-need-label">Что нужно или что вы делаете, одной строкой</label><input id="p-need" type="text" maxlength="90" placeholder="Например: ИИ-видео для рекламы"></div>
+      <div class="field wide"><fieldset><legend id="p-legend">Услуги</legend><div class="svc-checks" id="p-services"></div></fieldset></div>
+      <div class="field wide"><label for="p-about">Коротко о задаче или о себе</label><textarea id="p-about" placeholder="Что нужно сделать, в какие сроки, или в чём вы сильны и какие проекты делали"></textarea></div>
+    </div>
+    <label class="check" id="p-consent-row" style="margin-top:14px"><input type="checkbox" id="p-consent"> <span>Согласен, что фото, имя, компания, город, услуги, описание и контакт увидят другие зарегистрированные участники.</span></label>
+    <div class="form-actions" style="margin-top:14px">
+      <button class="btn" type="submit" id="p-submit">Зарегистрироваться</button>
+      <button class="btn ghost" type="button" id="p-delete" hidden>Удалить профиль</button>
+      <p class="err" id="p-err" role="alert"></p>
+      <p class="ok" id="p-ok" role="status"></p>
+    </div>
+    <p class="note" id="p-mode"></p>
+  </form>
+</section>
+
+</div></main>
+
+<style>
+/* Аватарки */
+.av{width:44px;height:44px;border-radius:50%;flex:none;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--ink);border:1px solid var(--line);font:600 15px/1 var(--f-body);user-select:none}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av.sm{width:32px;height:32px;font-size:12px}
+.av.lg{width:72px;height:72px;font-size:22px}
+.who{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.who>div{min-width:0}
+.av-btn{appearance:none;padding:0;margin:0;border:0;background:none;border-radius:50%;cursor:pointer;flex:none;line-height:0}
+.av-btn:hover .av{border-color:var(--accent)}
+.av-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.help{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:10px;background:var(--accent-soft);border:1px solid var(--accent)}
+.help p{margin:0;flex:1 1 240px;font-weight:600;font-size:15px}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:0 0 10px}
+.brand-name{font:600 1.15rem/1.2 var(--f-display);color:var(--accent);letter-spacing:-.01em}
+.brand-tag{font-size:14px;color:var(--muted)}
+.lang-sw{width:auto;height:36px;float:right;font-size:14px;margin:0 0 8px 12px;padding:0 8px}
+.av-edit{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+</style>
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var enc=encodeURIComponent;
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var store={
+  get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+
+/* ---------- аватарки ---------- */
+function safeAv(a){return typeof a==="string"&&a.length<200000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(a)?a:""}
+function initialsOf(n){var w=String(n||"").replace(/^Пример:\s*/,"").trim().split(/\s+/).filter(Boolean);if(!w.length)return "?";return (w[0].charAt(0)+(w.length>1?w[1].charAt(0):"")).toUpperCase()}
+function avHtml(a,name,cls){a=safeAv(a);return '<span class="av'+(cls?" "+cls:"")+'" aria-hidden="true">'+(a?'<img src="'+a+'" alt="">':esc(initialsOf(name)))+'</span>'}
+function readAvatar(file,ok,fail){
+  if(!file||!/^image\//.test(file.type)){fail("Выберите файл с картинкой.");return}
+  if(file.size>15*1024*1024){fail("Файл слишком большой. Выберите картинку до 15 МБ.");return}
+  var fr=new FileReader();
+  fr.onerror=function(){fail("Не удалось прочитать файл.")};
+  fr.onload=function(){
+    var img=new Image();
+    img.onerror=function(){fail("Не удалось открыть картинку.")};
+    img.onload=function(){
+      try{
+        var S=160,c=document.createElement("canvas");c.width=c.height=S;
+        var x=c.getContext("2d"),m=Math.min(img.width,img.height),sx=(img.width-m)/2,sy=(img.height-m)/2;
+        x.fillStyle="#fff";x.fillRect(0,0,S,S);
+        x.drawImage(img,sx,sy,m,m,0,0,S,S);
+        var out=safeAv(c.toDataURL("image/jpeg",0.82));
+        if(out)ok(out);else fail("Не удалось обработать картинку.");
+      }catch(e){fail("Не удалось обработать картинку.")}
+    };
+    img.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+var LANG=store.get("ai-lang-v1","ru");
+/* ---------- данные ---------- */
+var SERVICES=[
+ {id:"bot",name:"Чат-боты и ИИ-ассистенты",short:"чат-ботом или ИИ-ассистентом",
+  what:"внедрять ИИ-ассистентов, которые отвечают клиентам и принимают заявки",
+  result:"ответы клиентам за секунды в любое время и меньше рутины у менеджеров",subject:"ИИ-ассистент для заявок",
+  ru:["нужен чат-бот","ищу разработчика чат-бота","ИИ-ассистент для сайта","бот для приёма заявок"],
+  en:["need a chatbot developer","looking for AI chatbot for my website","build a customer support bot"],
+  vac:{ru:"чат-бот",en:"chatbot developer"}},
+ {id:"auto",name:"Автоматизация процессов",short:"автоматизацией рутины с помощью ИИ",
+  what:"автоматизировать рутину: заявки, письма, отчёты и перенос данных между сервисами",
+  result:"экономию часов ручной работы каждую неделю",subject:"автоматизация рутины",
+  ru:["автоматизация с помощью нейросетей","нужен специалист по n8n","интеграция ChatGPT в CRM","автоматизировать обработку заявок"],
+  en:["need AI automation specialist","n8n developer needed","automate workflow with ChatGPT"],
+  vac:{ru:"автоматизация n8n",en:"AI automation"}},
+ {id:"llm",name:"ИИ по базе знаний (LLM, RAG)",short:"внедрением ИИ в работу с корпоративными знаниями",
+  what:"подключать языковые модели к вашей базе знаний, чтобы сотрудники находили ответы за секунды",
+  result:"быстрый поиск по документам и регламентам вместо ручных поисков",subject:"поиск по базе знаний с ИИ",
+  ru:["внедрить ChatGPT в компании","нейросеть по базе знаний компании","ищу разработчика RAG","корпоративный ИИ-ассистент"],
+  en:["RAG developer needed","LLM integration for company knowledge base","custom GPT for business"],
+  vac:{ru:"LLM разработчик",en:"LLM engineer"}},
+ {id:"docs",name:"Обработка документов",short:"обработкой документов",
+  what:"автоматически разбирать документы: распознавать сканы, вытаскивать данные и проверять договоры",
+  result:"меньше ручного ввода и ошибок при работе с документами",subject:"автоматический разбор документов",
+  ru:["распознавание документов нейросетью","анализ договоров с помощью ИИ","OCR накладных","автоматизировать ввод данных из документов"],
+  en:["document processing AI","invoice OCR developer","contract analysis AI"],
+  vac:{ru:"распознавание документов",en:"document AI"}},
+ {id:"ml",name:"Прогнозы и анализ данных (ML)",short:"прогнозами и анализом данных",
+  what:"строить модели прогноза спроса и анализа данных под вашу задачу",
+  result:"более точные закупки и планы продаж",subject:"прогноз на ваших данных",
+  ru:["прогнозирование спроса машинное обучение","нужен data scientist на проект","модель машинного обучения под заказ","аналитика данных нейросети"],
+  en:["need data scientist for project","demand forecasting machine learning","custom ML model"],
+  vac:{ru:"machine learning",en:"machine learning engineer"}},
+ {id:"cv",name:"Компьютерное зрение",short:"распознаванием изображений и видео",
+  what:"делать системы компьютерного зрения: контроль качества, подсчёт, распознавание объектов на видео",
+  result:"меньше брака и ручного контроля",subject:"компьютерное зрение",
+  ru:["компьютерное зрение под заказ","распознавание объектов на видео","контроль качества нейросеть","ищу разработчика computer vision"],
+  en:["computer vision developer needed","object detection project","quality inspection AI"],
+  vac:{ru:"computer vision",en:"computer vision"}},
+ {id:"content",name:"Контент и изображения с ИИ",short:"генерацией текстов и изображений",
+  what:"налаживать производство контента с нейросетями: описания товаров, изображения, видео для рекламы",
+  result:"в разы больше материалов при тех же затратах времени",subject:"контент с помощью нейросетей",
+  ru:["нейросеть для описаний товаров","ИИ-видео для рекламы","генерация изображений для бизнеса","автоматическая генерация контента"],
+  en:["AI content generation for ecommerce","AI product photos","AI video ads"],
+  vac:{ru:"ИИ контент",en:"AI content"}},
+ {id:"video",name:"ИИ-видео и анимация",short:"ИИ-видео",
+  what:"делать ролики и анимацию с помощью нейросетей: рекламные видео, оживление изображений, ИИ-аватары",
+  result:"больше роликов при малых затратах на съёмку",subject:"ИИ-видео для рекламы",
+  ru:["нужно ИИ видео","ролик нейросетью для рекламы","оживить фото нейросетью","ИИ-аватар для видео"],
+  en:["need AI video","AI video ads","AI avatar video"],
+  vac:{ru:"ИИ видео",en:"AI video editor"}},
+ {id:"train",name:"Обучение команд работе с ИИ",short:"обучением сотрудников работе с ИИ",
+  what:"обучать команды работе с нейросетями на задачах их компании",
+  result:"сотрудников, которые сразу применяют ИИ в работе",subject:"обучение команды работе с ИИ",
+  ru:["обучение сотрудников ChatGPT","корпоративное обучение нейросетям","курс по ИИ для команды","воркшоп по нейросетям для компании"],
+  en:["AI training for employees","ChatGPT workshop for teams","corporate AI training"],
+  vac:{ru:"обучение нейросетям",en:"AI trainer"}}
+];
+function svcById(id){for(var i=0;i<SERVICES.length;i++)if(SERVICES[i].id===id)return SERVICES[i];return SERVICES[0]}
+
+var NICHES=[
+ {id:"clinic",name:"Клиники и стоматологии",pain:"Запись по телефону и в мессенджерах, пропущенные звонки, одни и те же вопросы о ценах.",offer:"Бот для записи и напоминаний, ответы на частые вопросы, передача сложных случаев администратору.",services:["bot","auto"],map:"стоматология",obs:"вы принимаете запись по телефону и в мессенджерах"},
+ {id:"ecom",name:"Интернет-магазины",pain:"Тысячи карточек товаров без нормальных описаний, поддержка в чате в нерабочее время.",offer:"Генерация описаний и фото, бот-консультант по ассортименту и статусу заказа.",services:["content","bot"],map:"интернет-магазин",obs:"в вашем магазине большой ассортимент и много карточек товаров"},
+ {id:"legal",name:"Юристы и бухгалтерские фирмы",pain:"Ручная проверка договоров, поиск по прошлым делам и шаблонам.",offer:"Разбор договоров с выделением рисков, поиск по внутренней базе документов.",services:["docs","llm"],map:"юридическая компания",obs:"вы работаете с большим потоком договоров и документов"},
+ {id:"logistics",name:"Логистика и склады",pain:"Накладные и акты вводят вручную, ошибки в данных, сложный прогноз загрузки.",offer:"Распознавание накладных, автоматический ввод в учётную систему, прогноз загрузки.",services:["docs","ml"],map:"логистическая компания",obs:"вы работаете с большим количеством накладных и документов"},
+ {id:"realty",name:"Недвижимость",pain:"Много входящих заявок с однотипными вопросами, медленный первый ответ.",offer:"Бот первичной квалификации заявок, тексты объявлений, автоматические подборки.",services:["bot","content"],map:"агентство недвижимости",obs:"вам пишут много заявок с похожими вопросами"},
+ {id:"food",name:"Рестораны и кафе",pain:"Бронирование по телефону, ответы на отзывы, меню и акции в соцсетях.",offer:"Бот бронирования, ответы на отзывы, контент для соцсетей.",services:["bot","content"],map:"ресторан",obs:"гости бронируют столики по телефону и в соцсетях"},
+ {id:"edu",name:"Школы и учебные центры",pain:"Абитуриенты и родители задают одни и те же вопросы, преподаватели тратят время на рутину.",offer:"Ассистент для поступающих, обучение преподавателей работе с ИИ.",services:["bot","train"],map:"учебный центр",obs:"вам постоянно пишут абитуриенты и родители с похожими вопросами"},
+ {id:"industry",name:"Производство",pain:"Контроль качества глазами, простои оборудования, ручной учёт.",offer:"Компьютерное зрение на линии, прогноз поломок и спроса.",services:["cv","ml"],map:"производственная компания",obs:"на вашем производстве много ручного контроля качества"},
+ {id:"marketing",name:"Маркетинговые агентства",pain:"Нужно много контента для клиентов при ограниченной команде.",offer:"Конвейер генерации текстов и изображений, автоматизация отчётов.",services:["content","auto"],map:"маркетинговое агентство",obs:"вашему агентству постоянно нужно много контента для клиентов"},
+ {id:"hr",name:"Кадровые агентства и HR",pain:"Огромный поток резюме, ручной скрининг, однотипные письма кандидатам.",offer:"Автоматический разбор резюме, первичные интервью-боты, рассылки по шаблонам.",services:["auto","llm"],map:"кадровое агентство",obs:"вы разбираете большой поток резюме"},
+ {id:"retail",name:"Сети магазинов",pain:"Ошибки в закупках, излишки и дефицит, ручная аналитика продаж.",offer:"Прогноз спроса по магазинам, аналитика продаж, контроль выкладки по фото.",services:["ml","cv"],map:"сеть магазинов",obs:"у вас сеть магазинов с большим ассортиментом"},
+ {id:"beauty",name:"Салоны красоты и фитнес",pain:"Запись и переносы в мессенджерах, возвращение ушедших клиентов.",offer:"Бот записи, напоминания, персональные предложения клиентам.",services:["bot","auto"],map:"салон красоты",obs:"клиенты записываются через мессенджеры и соцсети"}
+];
+function nicheById(id){for(var i=0;i<NICHES.length;i++)if(NICHES[i].id===id)return NICHES[i];return null}
+
+var STAGES=[
+ {id:"new",name:"Найден",c:"hsl(160 8% 55%)"},
+ {id:"sent",name:"Написал",c:"hsl(210 60% 55%)"},
+ {id:"reply",name:"Ответили",c:"hsl(45 85% 48%)"},
+ {id:"call",name:"Созвон",c:"hsl(28 85% 55%)"},
+ {id:"offer",name:"Предложение",c:"hsl(280 45% 62%)"},
+ {id:"won",name:"Сделка",c:"hsl(142 55% 42%)"},
+ {id:"lost",name:"Отказ",c:"hsl(0 50% 58%)"}
+];
+function stageById(id){for(var i=0;i<STAGES.length;i++)if(STAGES[i].id===id)return STAGES[i];return STAGES[0]}
+
+/* ---------- вкладки ---------- */
+var TABS=["search","niches","people","messages","leads","profile"];
+var P=store.get("ai-profile-v1",null);
+var curTab="";
+function showTab(t){
+  if(TABS.indexOf(t)<0)t="search";
+  if(!P)t="profile";
+  TABS.forEach(function(x){
+    $("#tab-"+x).hidden=(x!==t);
+    $("#tabbtn-"+x).setAttribute("aria-selected",x===t?"true":"false");
+  });
+  if(t!==curTab){curTab=t;try{window.scrollTo(0,0)}catch(e){}}
+}
+function goTab(t){
+  showTab(t);
+  try{if(location.hash!=="#"+t)history.replaceState(null,"","#"+t)}catch(e){}
+}
+window.addEventListener("hashchange",function(){showTab(location.hash.slice(1))});
+$$(".tab").forEach(function(b){b.addEventListener("click",function(){goTab(b.getAttribute("data-tab"))})});
+
+/* ---------- общее ---------- */
+function bind(el,obj,key,save,cb){
+  el.value=obj[key]==null?"":obj[key];
+  var h=function(){obj[key]=el.value;save();if(cb)cb(el)};
+  el.addEventListener("input",h);el.addEventListener("change",h);
+}
+function fillSelect(sel,items,withEmpty){
+  var h=withEmpty?'<option value="">'+esc(withEmpty)+'</option>':"";
+  items.forEach(function(i){h+='<option value="'+esc(i.id)+'">'+esc(i.name)+'</option>'});
+  sel.innerHTML=h;
+}
+function flash(btn,text){
+  var old=btn.getAttribute("data-label")||btn.textContent;
+  btn.setAttribute("data-label",old);btn.textContent=text;
+  setTimeout(function(){btn.textContent=old},1600);
+}
+function selectNode(node){
+  var r=document.createRange();r.selectNodeContents(node);
+  var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+}
+function copyText(text,btn,node){
+  var done=function(){flash(btn,"Скопировано")};
+  var fail=function(){if(node)selectNode(node);flash(btn,node?"Выделено, копируйте вручную":"Не вышло, скопируйте вручную")};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fail)}
+    else fail();
+  }catch(e){fail()}
+}
+
+/* ---------- поиск ---------- */
+var S=store.get("ai-search-v1",{service:"bot",region:"kz",geo:"",engine:"google",fresh:"m",custom:""});
+function saveS(){store.set("ai-search-v1",S)}
+fillSelect($("#s-service"),SERVICES);
+bind($("#s-service"),S,"service",saveS,renderSearch);
+bind($("#s-region"),S,"region",saveS,renderSearch);
+bind($("#s-engine"),S,"engine",saveS,renderSearch);
+bind($("#s-fresh"),S,"fresh",saveS,renderSearch);
+bind($("#s-custom"),S,"custom",saveS,renderSearch);
+bind($("#s-geo"),S,"geo",saveS,function(){$("#n-geo").value=S.geo;renderSearch();renderNiches()});
+bind($("#n-geo"),S,"geo",saveS,function(){$("#s-geo").value=S.geo;renderSearch();renderNiches()});
+
+function link(label,url){return {label:label,url:url}}
+function chipsHtml(links){
+  return '<div class="chips">'+links.map(function(l){
+    return '<a class="chip" href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+'</a>';
+  }).join("")+'</div>';
+}
+function renderSearch(){
+  var svc=svcById(S.service);
+  var lang=S.region==="world"?"en":"ru";
+  var custom=(S.custom||"").trim();
+  var phr=(custom?[custom]:[]).concat(lang==="en"?svc.en:svc.ru).slice(0,4);
+  var vac=svc.vac[lang];
+  var geo=(S.geo||"").trim();
+  var geoSfx=geo?" "+geo:"";
+  var gl=S.region==="kz"?"&gl=kz":S.region==="ru"?"&gl=ru":"";
+  function g(q){
+    if(S.engine==="yandex")return "https://yandex.com/search/?text="+enc(q);
+    return "https://www.google.com/search?q="+enc(q)+(S.fresh?"&tbs=qdr:"+S.fresh:"")+gl;
+  }
+  var hh=S.region==="kz"?"hh.kz":"hh.ru";
+  var A=[],B=[];
+
+  if(lang==="ru"){
+    A.push({t:"Заявки на биржах фриланса",w:"Задача уже написана, бюджет обычно указан. Откройте свежие заявки и откликайтесь первым.",
+      l:[link("Хабр Фриланс","https://freelance.habr.com/tasks?q="+enc(vac)),
+         link("Kwork","https://kwork.ru/projects?query="+enc(vac)),
+         link("FL.ru",g("site:fl.ru/projects "+vac))]});
+  }else{
+    A.push({t:"Заявки на биржах фриланса",w:"Задача уже описана, бюджет обычно указан. Откликайтесь на свежие заявки первым.",
+      l:[link("Upwork","https://www.upwork.com/nx/search/jobs/?q="+enc(vac)+"&sort=recency"),
+         link("Freelancer",g("site:freelancer.com/projects "+vac))]});
+  }
+  A.push({t:"Публичные посты в Telegram",w:"Каналы и чаты, где просят совета или исполнителя. Ищем только то, что открыто в интернете.",
+    l:phr.map(function(p){return link(p,g('site:t.me/s "'+p+'"'+geoSfx))})});
+  if(lang==="ru"){
+    A.push({t:"Форумы и соцсети",w:"Вопросы вида «как это сделать» часто превращаются в заказ на исполнителя.",
+      l:phr.slice(0,3).map(function(p){return link(p,g('(site:vc.ru OR site:qna.habr.com) "'+p+'"'+geoSfx))})
+        .concat([link("LinkedIn: "+phr[0],"https://www.linkedin.com/search/results/content/?keywords="+enc(phr[0]))])});
+  }else{
+    A.push({t:"Форумы и соцсети",w:"Запросы «how do I…» на форумах и в LinkedIn часто становятся заказами.",
+      l:phr.slice(0,3).map(function(p){return link(p,g('site:reddit.com "'+p+'"'))})
+        .concat([link("LinkedIn: "+phr[0],"https://www.linkedin.com/search/results/content/?keywords="+enc(phr[0]))])});
+  }
+  if(S.region==="kz"||S.region==="ru"){
+    var site=S.region==="kz"?"site:goszakup.gov.kz":"site:zakupki.gov.ru";
+    A.push({t:"Тендеры и закупки",w:"Госзаказчики публикуют технические задания открыто. Подойдёт для проектов с формальным бюджетом.",
+      l:[link("Закупки: "+vac,g(site+" "+vac)),link("Закупки: нейросети",g(site+" нейросети"))]});
+  }
+
+  if(lang==="ru"){
+    B.push({t:"Вакансии под вашу задачу",w:"Если компания ищет сотрудника на такую задачу, ей можно предложить проект вместо штатного найма.",
+      l:[link(vac,"https://"+hh+"/search/vacancy?text="+enc(vac)),
+         link("нейросети","https://"+hh+"/search/vacancy?text="+enc("нейросети")),
+         link("ChatGPT","https://"+hh+"/search/vacancy?text="+enc("ChatGPT")),
+         link("ИИ-специалист","https://"+hh+"/search/vacancy?text="+enc("ИИ специалист"))]});
+  }else{
+    B.push({t:"Вакансии под вашу задачу",w:"Компания, которая нанимает на эту задачу, может взять подрядчика на проект.",
+      l:[link(vac,"https://www.linkedin.com/jobs/search/?keywords="+enc(vac)),
+         link("AI automation","https://www.linkedin.com/jobs/search/?keywords="+enc("AI automation")),
+         link("Upwork: "+vac,"https://www.upwork.com/nx/search/jobs/?q="+enc(vac))]});
+  }
+
+  function group(title,sub,arr){
+    return '<h2>'+esc(title)+'</h2><p class="hint" style="margin:-6px 0 12px">'+esc(sub)+'</p><div class="src-grid">'+arr.map(function(s){
+      return '<article class="card src"><h3>'+esc(s.t)+'</h3><p>'+esc(s.w)+'</p>'+chipsHtml(s.l)+'</article>';
+    }).join("")+'</div>';
+  }
+  var fresh=S.engine==="google"?"":" Фильтр свежести работает только в Google.";
+  $("#search-out").innerHTML=
+    group("Люди и компании, которые просят помощь прямо сейчас","Услуга: "+svc.name+". Откройте несколько ссылок и записывайте находки во вкладке «Мой список»."+fresh,A)+
+    group("Компании, которые нанимают под эту задачу","Вакансия говорит о потребности, даже если заявка на подрядчика не опубликована.",B);
+}
+
+/* ---------- ниши ---------- */
+function renderNiches(){
+  var geo=(S.geo||"").trim();
+  $("#niche-list").innerHTML=NICHES.map(function(n){
+    var url="https://www.google.com/maps/search/"+enc(n.map+(geo?" "+geo:""));
+    return '<article class="card niche"><h3>'+esc(n.name)+'</h3>'+
+      '<dl><div><dt>Что болит</dt><dd>'+esc(n.pain)+'</dd></div><div><dt>Что предложить</dt><dd>'+esc(n.offer)+'</dd></div></dl>'+
+      '<div class="tags">'+n.services.map(function(id){return '<span class="tag">'+esc(svcById(id).name)+'</span>'}).join("")+'</div>'+
+      '<div class="actions"><a class="chip" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Найти на карте</a>'+
+      '<button class="btn small ghost" type="button" data-niche="'+esc(n.id)+'">Составить сообщение</button></div></article>';
+  }).join("");
+}
+$("#niche-list").addEventListener("click",function(e){
+  var b=e.target.closest("[data-niche]");if(!b)return;
+  var n=nicheById(b.getAttribute("data-niche"));if(!n)return;
+  M.niche=n.id;M.service=n.services[0];M.obs="";saveM();
+  syncMessageFields();renderMessages();goTab("messages");
+});
+
+/* ---------- сообщения ---------- */
+var M=store.get("ai-msg-v1",{service:"bot",niche:"",gender:"m",from:"",to:"",company:"",obs:"",proof:""});
+function saveM(){store.set("ai-msg-v1",M)}
+fillSelect($("#m-service"),SERVICES);
+fillSelect($("#m-niche"),NICHES,"Без ниши");
+["service","niche","gender","from","to","company","obs","proof"].forEach(function(k){
+  bind($("#m-"+k),M,k,saveM,renderMessages);
+});
+function syncMessageFields(){
+  ["service","niche","gender","from","to","company","obs","proof"].forEach(function(k){$("#m-"+k).value=M[k]==null?"":M[k]});
+}
+function lower1(s){return s}
+function trimDots(s){return String(s||"").trim().replace(/[.\s]+$/,"")}
+function renderMessages(){
+  var svc=svcById(M.service),nic=nicheById(M.niche);
+  var f=M.gender==="f";
+  var noticed=f?"Заметила":"Заметил";
+  var glad=f?"рада":"рад";
+  var obs=trimDots(M.obs)||(nic?nic.obs:"вы ищете помощь с "+svc.short);
+  var to=(M.to||"").trim(),company=(M.company||"").trim(),from=(M.from||"").trim();
+  var proof=trimDots(M.proof);
+  var hello="Здравствуйте"+(to?", "+to:"")+"!";
+  var sign=from?"\n\n"+from:"";
+  var proofS=proof?" Например: "+proof+".":"";
+
+  var tg=hello+" "+noticed+", что "+obs+". Я помогаю компаниям "+svc.what+". Обычно это даёт "+svc.result+"."+proofS+
+    " Могу за 15 минут показать, как это выглядело бы у вас, без обязательств. Если неактуально, напишите, и я не буду беспокоить."+sign;
+
+  var subject="Тема: "+(company?"Идея для «"+company+"»":"Идея")+": "+svc.subject;
+  var mail=hello+"\n\n"+noticed+", что "+obs+". Я помогаю компаниям "+svc.what+".\n\n"+
+    "Обычно это даёт "+svc.result+"."+proofS+"\n\n"+
+    "Предлагаю короткий созвон на 15 минут: покажу, как это могло бы работать у вас, и назову сроки и стоимость пилота. Если тема неактуальна, просто ответьте «нет», и я не буду писать повторно.\n\n"+
+    (from?"С уважением,\n"+from:"С уважением");
+
+  var li=hello+" "+noticed+", что "+obs+". Помогаю компаниям "+svc.what+". Буду "+glad+" обменяться опытом.";
+
+  var fu="Здравствуйте"+(to?", "+to:"")+"! Возвращаюсь к своему сообщению: я помогаю компаниям "+svc.what+". Если сейчас не до этого, напишите «позже», и я вернусь через месяц. Если не актуально, тоже скажите, и я больше не потревожу."+sign;
+
+  $("#out-tg").textContent=tg;
+  $("#out-subject").textContent=subject;
+  $("#out-mail").textContent=mail;
+  $("#out-li").textContent=li;
+  $("#out-fu").textContent=fu;
+  var c=$("#li-count");c.textContent=li.length+" из 300";
+  c.className="counter"+(li.length>300?" over":"");
+}
+$$("[data-copy]").forEach(function(b){
+  b.addEventListener("click",function(){
+    var node=document.getElementById(b.getAttribute("data-copy"));
+    var text=node.textContent;
+    if(node.id==="out-mail")text=$("#out-subject").textContent+"\n\n"+text;
+    copyText(text,b,node);
+  });
+});
+
+/* ---------- список ---------- */
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function seedLeads(){
+  var now=Date.now();
+  return [
+    {id:uid(),example:true,name:"Пример: сеть стоматологий",kind:"firm",need:"bot",source:"hh.kz",link:"",contact:"",status:"new",
+     note:"Ищут администратора на телефон. Можно предложить бота для записи. Это пример, удалите его.",created:now},
+    {id:uid(),example:true,name:"Пример: автор поста в Telegram",kind:"person",need:"auto",source:"Telegram",link:"",contact:"",status:"sent",
+     note:"Спрашивал в публичном чате, как связать форму на сайте с таблицей. Это пример, удалите его.",created:now-86400000}
+  ];
+}
+var L=store.get("ai-leads-v1",null);
+if(L===null){L=seedLeads();store.set("ai-leads-v1",L)}
+function saveL(){store.set("ai-leads-v1",L)}
+var dbh=null,myId=null,userCap=null,isAdmin=false,cloudState="pending";
+function syncFail(){var n=$("#lead-note");if(n)n.textContent="Не удалось сохранить изменение в аккаунте. Проверьте соединение и повторите."}
+function persistLead(l){
+  if(dbh&&myId){try{Promise.resolve(dbh.doc("data/users/"+myId+"/"+l.id).set(l)).catch(syncFail)}catch(e){syncFail()}}
+  else saveL();
+}
+function removeLead(id){
+  if(dbh&&myId){try{Promise.resolve(dbh.doc("data/users/"+myId+"/"+id).delete()).catch(syncFail)}catch(e){syncFail()}}
+  else saveL();
+}
+function renderLeadNote(){
+  var t=cloudState==="cloud"?"Список хранится в вашем аккаунте, виден только вам и доступен на любом устройстве."
+    :cloudState==="pending"?"Проверяем вход через аккаунт Claude…"
+    :"Вход через аккаунт здесь недоступен, поэтому список хранится только в этом браузере. Если очистите данные сайта или откроете страницу на другом устройстве, он будет пустым. Время от времени копируйте его в таблицу.";
+  $("#lead-note").textContent=t;
+}
+var filterStage="all";
+
+fillSelect($("#l-need"),SERVICES,"Не определено");
+$("#l-need").value="";
+
+function renderStrip(){
+  var counts={all:L.length};
+  STAGES.forEach(function(s){counts[s.id]=0});
+  L.forEach(function(l){counts[l.status]=(counts[l.status]||0)+1});
+  var h='<button type="button" class="stage-btn" data-stage="all" aria-pressed="'+(filterStage==="all")+'">Все <b>'+counts.all+'</b></button>';
+  STAGES.forEach(function(s){
+    h+='<button type="button" class="stage-btn" data-stage="'+s.id+'" aria-pressed="'+(filterStage===s.id)+'"><span class="dot" style="--c:'+s.c+'"></span>'+esc(s.name)+' <b>'+counts[s.id]+'</b></button>';
+  });
+  $("#stage-strip").innerHTML=h;
+  $("#lead-count").textContent=L.length;
+}
+function fmtDate(ts){try{return new Date(ts).toLocaleDateString(LANG==="en"?"en-GB":"ru-RU",{day:"numeric",month:"short"})}catch(e){return ""}}
+function isUrl(s){return /^https?:\/\//i.test(s)}
+function renderLeads(){
+  renderStrip();
+  var q=($("#l-search").value||"").trim().toLowerCase();
+  var items=L.filter(function(l){
+    if(filterStage!=="all"&&l.status!==filterStage)return false;
+    if(!q)return true;
+    return [l.name,l.note,l.contact,l.source,l.link].join(" ").toLowerCase().indexOf(q)>=0;
+  }).sort(function(a,b){return b.created-a.created});
+  var box=$("#lead-list");
+  if(!items.length){
+    box.innerHTML='<div class="empty" style="grid-column:1/-1">'+(L.length?"Ничего не найдено. Сбросьте этап или поиск.":"Список пуст. Найдите заявку на вкладке «Поиск» и запишите её выше.")+'</div>';
+    return;
+  }
+  box.innerHTML=items.map(function(l){
+    var st=stageById(l.status),svc=l.need?svcById(l.need):null;
+    var meta=[l.kind==="person"?"Человек":"Фирма"];
+    if(svc)meta.push(svc.name);
+    if(l.source)meta.push(l.source);
+    meta.push("добавлен "+fmtDate(l.created));
+    var rows="";
+    if(l.link)rows+='<p class="row"><span>Ссылка: </span>'+(isUrl(l.link)?'<a href="'+esc(l.link)+'" target="_blank" rel="noopener noreferrer">'+esc(l.link)+'</a>':esc(l.link))+'</p>';
+    if(l.contact)rows+='<p class="row"><span>Контакт: </span>'+esc(l.contact)+'</p>';
+    if(l.note)rows+='<p class="row">'+esc(l.note)+'</p>';
+    var opts=STAGES.map(function(s){return '<option value="'+s.id+'"'+(s.id===l.status?" selected":"")+'>'+esc(s.name)+'</option>'}).join("");
+    return '<article class="card lead" data-id="'+esc(l.id)+'">'+
+      '<div class="lead-top"><div class="who"><button type="button" class="av-btn" data-act="avatar" aria-label="Сменить фото: '+esc(l.name)+'" title="Сменить фото">'+avHtml(l.avatar,l.name)+'</button><div><h3>'+esc(l.name)+(l.example?' <span class="tag">пример</span>':"")+'</h3><p class="meta">'+esc(meta.join(" · "))+'</p></div></div>'+
+      '<label class="stage-pick"><span class="dot" style="--c:'+st.c+'"></span><select id="st-'+esc(l.id)+'" data-act="status" aria-label="Этап: '+esc(l.name)+'">'+opts+'</select></label></div>'+
+      rows+
+      '<div class="lead-actions"><button class="btn small ghost" type="button" data-act="write">Составить сообщение</button>'+(l.avatar?'<button class="btn small ghost" type="button" data-act="avatar-del">Убрать фото</button>':"")+'<button class="btn small ghost" type="button" data-act="del">Удалить</button></div></article>';
+  }).join("");
+}
+$("#stage-strip").addEventListener("click",function(e){
+  var b=e.target.closest("[data-stage]");if(!b)return;
+  filterStage=b.getAttribute("data-stage");renderLeads();
+});
+$("#l-search").addEventListener("input",renderLeads);
+function leadOf(el){
+  var card=el.closest(".lead");if(!card)return null;
+  var id=card.getAttribute("data-id");
+  for(var i=0;i<L.length;i++)if(L[i].id===id)return L[i];
+  return null;
+}
+$("#lead-list").addEventListener("change",function(e){
+  var s=e.target.closest('[data-act="status"]');if(!s)return;
+  var l=leadOf(s);if(!l)return;
+  l.status=s.value;persistLead(l);renderLeads();
+});
+$("#lead-list").addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]");if(!b)return;
+  var act=b.getAttribute("data-act");
+  var l=leadOf(b);if(!l)return;
+  if(act==="avatar"){cardAvId=l.id;$("#l-card-file").click();return}
+  if(act==="avatar-del"){l.avatar="";persistLead(l);renderLeads();return}
+  if(act==="del"){
+    if(b.getAttribute("data-armed")){
+      L=L.filter(function(x){return x.id!==l.id});removeLead(l.id);renderLeads();
+    }else{
+      b.setAttribute("data-armed","1");b.textContent="Точно удалить?";
+      setTimeout(function(){if(b.isConnected){b.removeAttribute("data-armed");b.textContent="Удалить"}},3000);
+    }
+  }
+  if(act==="write"){
+    if(l.need)M.service=l.need;
+    M.company=l.kind==="firm"?l.name.replace(/^Пример:\s*/,""):"";
+    M.to=l.kind==="person"?l.name.replace(/^Пример:\s*/,""):"";
+    M.obs="";M.niche="";saveM();syncMessageFields();renderMessages();goTab("messages");
+  }
+});
+var lAvatar="",cardAvId=null;
+function renderLAv(){$("#l-av-prev").innerHTML=avHtml(lAvatar,$("#l-name").value,"lg");$("#l-av-del").hidden=!lAvatar}
+$("#l-av-pick").addEventListener("click",function(){$("#l-av-file").click()});
+$("#l-av-file").addEventListener("change",function(){
+  var f=this.files&&this.files[0];this.value="";if(!f)return;
+  readAvatar(f,function(a){lAvatar=a;$("#l-err").textContent="";renderLAv()},function(m){$("#l-err").textContent=m});
+});
+$("#l-av-del").addEventListener("click",function(){lAvatar="";renderLAv()});
+$("#l-name").addEventListener("input",function(){if(!lAvatar)renderLAv()});
+$("#l-card-file").addEventListener("change",function(){
+  var f=this.files&&this.files[0],id=cardAvId;this.value="";cardAvId=null;if(!f||!id)return;
+  readAvatar(f,function(a){
+    for(var i=0;i<L.length;i++)if(L[i].id===id){L[i].avatar=a;persistLead(L[i]);break}
+    renderLeads();
+  },function(m){$("#lead-note").textContent=m});
+});
+renderLAv();
+$("#lead-form").addEventListener("submit",function(e){
+  e.preventDefault();
+  var name=$("#l-name").value.trim();
+  var err=$("#l-err");
+  if(!name){err.textContent="Впишите имя или название компании.";$("#l-name").focus();return}
+  err.textContent="";
+  var nl={id:uid(),name:name,kind:$("#l-kind").value,need:$("#l-need").value,source:$("#l-source").value.trim(),
+    link:$("#l-link").value.trim(),contact:$("#l-contact").value.trim(),status:"new",note:$("#l-note").value.trim(),created:Date.now(),avatar:lAvatar};
+  L.push(nl);persistLead(nl);
+  ["l-name","l-source","l-link","l-contact","l-note"].forEach(function(id){$("#"+id).value=""});
+  $("#l-need").value="";lAvatar="";renderLAv();
+  filterStage="all";$("#l-search").value="";
+  renderLeads();
+});
+$("#btn-export").addEventListener("click",function(){
+  var rows=[["Имя","Тип","Что нужно","Источник","Ссылка","Контакт","Этап","Заметка","Добавлен"]];
+  L.forEach(function(l){
+    rows.push([l.name,l.kind==="person"?"Человек":"Фирма",l.need?svcById(l.need).name:"",l.source,l.link,l.contact,stageById(l.status).name,l.note,new Date(l.created).toISOString().slice(0,10)]);
+  });
+  var tsv=rows.map(function(r){return r.map(function(c){return String(c==null?"":c).replace(/[\t\r\n]+/g," ")}).join("\t")}).join("\n");
+  var box=$("#export-box"),hint=$("#export-hint");
+  box.hidden=false;hint.hidden=false;box.value=tsv;
+  var ok=function(){hint.textContent="Скопировано. Вставьте в Google Таблицы или Excel."};
+  var no=function(){box.focus();box.select();hint.textContent="Текст выделен. Скопируйте его вручную и вставьте в таблицу."};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(tsv).then(ok,no)}else no();
+  }catch(err){no()}
+});
+
+/* ---------- профиль и вход ---------- */
+var draft=null,formDirty=false,pAvatar="";
+function renderPAv(){$("#p-av-prev").innerHTML=avHtml(pAvatar,$("#p-name").value,"lg");$("#p-av-del").hidden=!pAvatar}
+var PEOPLE=[],peopleLoaded=false;
+var D={role:"all",touched:false,match:true};
+var ROLE_NAME={client:"Заказчик",pro:"Исполнитель"};
+
+$("#p-services").innerHTML=SERVICES.map(function(s){
+  return '<label class="check"><input type="checkbox" id="p-svc-'+s.id+'"> <span>'+esc(s.name)+'</span></label>';
+}).join("");
+
+var dbReady=(function(){
+  try{
+    if(!window.claude||!window.claude.use)return Promise.resolve(null);
+    return Promise.all([window.claude.use("user"),window.claude.use("db")]).then(function(r){
+      var u=r[0],d=r[1];
+      if(!u||!d||!u.id)return null;
+      return Promise.resolve(u.id()).then(function(id){
+        if(!id)return null;
+        userCap=u;dbh=d;myId=id;return d;
+      });
+    }).catch(function(){return null});
+  }catch(e){return Promise.resolve(null)}
+})();
+
+function fillForm(src){
+  var s=src||{};
+  $("#p-name").value=s.name||"";
+  $("#p-need").value=s.need||"";
+  $("#p-role").value=s.role||"";
+  $("#p-company").value=s.company||"";
+  $("#p-city").value=s.city||"";
+  $("#p-contact").value=s.contact||"";
+  $("#p-about").value=s.about||"";
+  SERVICES.forEach(function(v){$("#p-svc-"+v.id).checked=!!(s.services&&s.services.indexOf(v.id)>=0)});
+  pAvatar=safeAv(s.avatar);renderPAv();
+}
+function readForm(){
+  return {
+    avatar:pAvatar,name:$("#p-name").value.trim(),need:$("#p-need").value.trim(),role:$("#p-role").value,company:$("#p-company").value.trim(),
+    city:$("#p-city").value.trim(),contact:$("#p-contact").value.trim(),about:$("#p-about").value.trim(),
+    services:SERVICES.filter(function(v){return $("#p-svc-"+v.id).checked}).map(function(v){return v.id})
+  };
+}
+function updateLegend(){
+  var r=$("#p-role").value;
+  $("#p-need-label").textContent=r==="pro"?"Что вы делаете, одной строкой (его увидят заказчики)":r==="client"?"Что вам нужно, одной строкой (его увидят исполнители)":"Что нужно или что вы делаете, одной строкой";
+  $("#p-need").placeholder=r==="pro"?"Например: ИИ-видео и анимация под ключ":"Например: ИИ-видео для рекламы";
+  $("#p-legend").textContent=r==="client"?"С чем нужна помощь":r==="pro"?"Какие услуги вы предлагаете":"Услуги";
+}
+function updateProfileUi(){
+  document.body.classList.toggle("gated",!P);
+  $("#p-title").textContent=P?"Ваш профиль":"Регистрация";
+  $("#p-intro").textContent=P?"Эти данные видят другие зарегистрированные участники в разделе «Участники».":
+    "Создайте профиль, чтобы пользоваться сайтом. Отдельный пароль не нужен: вход идёт через ваш аккаунт Claude.";
+  $("#p-submit").textContent=P?"Сохранить":"Зарегистрироваться";
+  $("#p-delete").hidden=!P;
+  $("#p-consent-row").hidden=!!P;
+  var m=cloudState==="cloud"?"Вы вошли через аккаунт Claude. Профиль и ваш список клиентов хранятся в облаке и доступны на любом устройстве."
+    :cloudState==="pending"?"Проверяем вход через аккаунт Claude…"
+    :"Вход через аккаунт в этом просмотре недоступен. Профиль сохранится только в этом браузере, а в каталоге участников вас не будет.";
+  if(draft&&cloudState==="cloud"&&!P)m+=" Мы подставили данные из прошлой локальной регистрации: проверьте их и подтвердите.";
+  $("#p-mode").textContent=m;
+  updateLegend();
+  renderLeadNote();
+  var me=$("#me-strip");
+  me.hidden=!P;
+  if(P){
+    $("#me-av").innerHTML=avHtml(P.avatar,P.name,"sm");
+    $("#me-role").textContent=ROLE_NAME[P.role]||"Участник";
+    var tx=$("#me-text");tx.textContent="";
+    var lab=document.createElement("span");lab.textContent=(P.role==="pro"?"Делаю: ":"Нужно: ");
+    tx.appendChild(lab);tx.appendChild(document.createTextNode(P.need||(P.services||[]).map(function(id){return svcById(id).name}).join(", ")));
+  }
+}
+$("#me-edit").addEventListener("click",function(){goTab("profile")});
+function applyProfile(){
+  var wasGated=document.body.classList.contains("gated");
+  if(!formDirty)fillForm(P||draft);
+  if(P&&!D.touched){D.role=P.role==="pro"?"client":P.role==="client"?"pro":"all";renderRoleSeg()}
+  updateProfileUi();
+  renderPeople();
+  if(!P){showTab("profile");return}
+  if(wasGated){
+    var h=location.hash.slice(1);
+    showTab(h&&h!=="profile"?h:"search");
+  }else showTab(curTab||"search");
+}
+$("#profile-form").addEventListener("input",function(){formDirty=true;$("#p-ok").textContent="";$("#p-err").textContent=""});
+$("#p-role").addEventListener("change",updateLegend);
+$("#p-av-pick").addEventListener("click",function(){$("#p-av-file").click()});
+$("#p-av-file").addEventListener("change",function(){
+  var f=this.files&&this.files[0];this.value="";if(!f)return;
+  readAvatar(f,function(a){pAvatar=a;formDirty=true;$("#p-err").textContent="";$("#p-ok").textContent="";renderPAv()},function(m){$("#p-err").textContent=m});
+});
+$("#p-av-del").addEventListener("click",function(){pAvatar="";formDirty=true;$("#p-ok").textContent="";renderPAv()});
+$("#p-name").addEventListener("input",function(){if(!pAvatar)renderPAv()});
+
+$("#profile-form").addEventListener("submit",function(e){
+  e.preventDefault();
+  var d=readForm(),err=$("#p-err"),ok=$("#p-ok");
+  ok.textContent="";
+  if(!d.name){err.textContent="Впишите имя.";$("#p-name").focus();return}
+  if(!d.role){err.textContent="Выберите, кто вы: заказчик или исполнитель.";$("#p-role").focus();return}
+  if(!d.need){err.textContent="Напишите одной строкой, что вам нужно или что вы делаете.";$("#p-need").focus();return}
+  if(!d.contact){err.textContent="Укажите контакт, по которому с вами можно связаться.";$("#p-contact").focus();return}
+  if(!d.services.length){err.textContent="Отметьте хотя бы одну услугу.";return}
+  if(!P&&!$("#p-consent").checked){err.textContent="Подтвердите согласие на показ данных другим участникам.";$("#p-consent").focus();return}
+  err.textContent="";
+  var wasNew=!P,btn=$("#p-submit");
+  btn.disabled=true;btn.textContent="Сохраняем…";
+  var timeout=new Promise(function(r){setTimeout(function(){r(null)},8000)});
+  Promise.race([dbReady,timeout]).then(function(db0){
+    var now=Date.now();
+    var prof=Object.assign({},d,{created:(P&&P.created)||now,updated:now});
+    if(db0&&dbh&&myId){
+      prof.uid=myId;
+      return Promise.resolve(dbh.doc("profiles/"+myId).set(prof)).then(function(){P=prof;draft=null;store.set("ai-profile-v1",P)});
+    }
+    prof.localOnly=true;P=prof;store.set("ai-profile-v1",P);
+  }).then(function(){
+    formDirty=false;
+    applyProfile();
+    if(wasNew)goTab("people");else{ok.textContent="Сохранено.";showTab("profile")}
+  }).catch(function(){
+    err.textContent="Не удалось сохранить профиль. Если вы не владелец страницы, попросите владельца выдать вам доступ участника (Contributor) и повторите.";
+  }).then(function(){
+    btn.disabled=false;updateProfileUi();
+  });
+});
+$("#p-delete").addEventListener("click",function(){
+  var b=$("#p-delete");
+  if(!b.getAttribute("data-armed")){
+    b.setAttribute("data-armed","1");b.textContent="Точно удалить профиль?";
+    setTimeout(function(){b.removeAttribute("data-armed");b.textContent="Удалить профиль"},3500);
+    return;
+  }
+  b.removeAttribute("data-armed");b.textContent="Удалить профиль";
+  var done=function(){P=null;draft=null;formDirty=false;store.set("ai-profile-v1",null);fillForm(null);applyProfile()};
+  if(dbh&&myId&&P&&!P.localOnly){
+    Promise.resolve(dbh.doc("profiles/"+myId).delete()).then(done).catch(function(){$("#p-err").textContent="Не удалось удалить профиль. Повторите позже."});
+  }else done();
+});
+
+/* ---------- каталог участников ---------- */
+fillSelect($("#d-service"),SERVICES,"Любая услуга");
+function renderRoleSeg(){
+  $$("#d-roles [data-role]").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-role")===D.role?"true":"false")});
+}
+$("#d-roles").addEventListener("click",function(e){
+  var b=e.target.closest("[data-role]");if(!b)return;
+  D.role=b.getAttribute("data-role");D.touched=true;renderRoleSeg();renderPeople();
+});
+$("#d-service").addEventListener("change",renderPeople);
+$("#d-search").addEventListener("input",renderPeople);
+
+function mySvcs(){return (P&&P.services)||[]}
+function fits(p){
+  if(!P||!p||p.uid===myId||!p.services)return false;
+  var m=mySvcs();return p.services.some(function(x){return m.indexOf(x)>=0});
+}
+function updateHelp(){
+  var box=$("#d-help"),ok=P&&cloudState==="cloud"&&peopleLoaded;
+  box.hidden=!ok;if(!ok)return;
+  var want=P.role==="pro"?"client":"pro";
+  var n=PEOPLE.filter(function(x){return x.role===want&&fits(x)}).length;
+  $("#d-help-text").textContent=P.role==="pro"
+    ?(n?"Заказчиков, которым нужны ваши услуги: "+n+". Напишите им первыми.":"Пока нет заказчиков под ваши услуги. Они появятся по мере регистрации.")
+    :(n?"Исполнителей под вашу задачу: "+n+". Выберите и свяжитесь.":"Пока нет исполнителей под вашу задачу. Они появятся по мере регистрации.");
+  $("#d-match").setAttribute("aria-pressed",D.match?"true":"false");
+}
+$("#d-match").addEventListener("click",function(){D.match=!D.match;renderPeople()});
+function renderPeople(){
+  var box=$("#people-list"),st=$("#d-status");
+  updateHelp();
+  if(cloudState==="local"){
+    st.textContent="";
+    box.innerHTML='<div class="empty" style="grid-column:1/-1">Каталог доступен после входа через аккаунт Claude. В этом просмотре вход недоступен, поэтому участников не видно.</div>';
+    return;
+  }
+  if(cloudState==="pending"||!peopleLoaded){
+    if(!$("#d-status").getAttribute("data-failed"))st.textContent="Загружаем участников…";
+    box.innerHTML="";return;
+  }
+  var svc=$("#d-service").value,q=($("#d-search").value||"").trim().toLowerCase();
+  var items=PEOPLE.filter(function(p){
+    if(D.role!=="all"&&p.role!==D.role)return false;
+    if(D.match&&P&&!fits(p))return false;
+    if(svc&&(!p.services||p.services.indexOf(svc)<0))return false;
+    if(q&&[p.name,p.company,p.city,p.about,p.need].join(" ").toLowerCase().indexOf(q)<0)return false;
+    return true;
+  }).sort(function(a,b){return (fits(b)-fits(a))||((b.updated||0)-(a.updated||0))});
+  st.textContent="Показано "+items.length+" из "+PEOPLE.length;
+  if(!items.length){
+    box.innerHTML='<div class="empty" style="grid-column:1/-1">'+(PEOPLE.length?(D.match&&P?"Под ваши услуги пока никого нет. Выключите «Только подходящие мне», чтобы увидеть всех.":"Никого не нашли. Измените фильтры."):"Пока здесь никого нет. Ваш профиль появится в списке, как только вы сохраните его, а остальные участники подтянутся по мере регистрации.")+'</div>';
+    return;
+  }
+  box.innerHTML=items.map(function(p){
+    var mine=p.uid===myId;
+    var meta=[ROLE_NAME[p.role]||"Участник"];
+    if(p.company&&p.name)meta.push(p.name);
+    if(p.city)meta.push(p.city);
+    var tags=(p.services||[]).map(function(id){return '<span class="tag">'+esc(svcById(id).name)+'</span>'}).join("");
+    var acts='<button class="btn small ghost" type="button" data-pact="copy">Скопировать контакт</button>';
+    if(p.role==="client")acts+='<button class="btn small ghost" type="button" data-pact="msg">Составить сообщение</button>';
+    acts+='<button class="btn small ghost" type="button" data-pact="add">В мой список</button>';
+    if(isAdmin&&!mine)acts+='<button class="btn small ghost" type="button" data-pact="del">Удалить профиль</button>';
+    var need=p.need||(p.services||[]).map(function(id){return svcById(id).name}).join(", ");
+    return '<article class="card lead" data-uid="'+esc(p.uid)+'"><div class="who">'+avHtml(p.avatar,p.company||p.name)+'<div><h3>'+esc(p.company||p.name)+(mine?' <span class="tag">это вы</span>':"")+(fits(p)?' <span class="tag">подходит вам</span>':"")+'</h3><p class="meta">'+esc(meta.join(" · "))+'</p></div></div>'+
+      '<p class="need"><span>'+(p.role==="pro"?"Делает":"Нужно")+'</span>'+esc(need)+'</p>'+
+      '<div class="tags">'+tags+'</div>'+
+      (p.about?'<p class="row">'+esc(p.about)+'</p>':"")+
+      '<p class="row"><span>Контакт: </span>'+esc(p.contact||"не указан")+'</p>'+
+      '<div class="lead-actions">'+acts+'</div></article>';
+  }).join("");
+}
+$("#people-list").addEventListener("click",function(e){
+  var b=e.target.closest("[data-pact]");if(!b)return;
+  var card=b.closest("[data-uid]"),id=card&&card.getAttribute("data-uid"),p=null;
+  for(var i=0;i<PEOPLE.length;i++)if(PEOPLE[i].uid===id)p=PEOPLE[i];
+  if(!p)return;
+  var act=b.getAttribute("data-pact");
+  if(act==="copy")copyText(p.contact||"",b,null);
+  if(act==="msg"){
+    M.company=p.company||"";M.to=p.name||"";M.niche="";M.obs=p.need?"вы ищете помощь: "+trimDots(p.need):"";
+    if(p.services&&p.services[0])M.service=p.services[0];
+    saveM();syncMessageFields();renderMessages();goTab("messages");
+  }
+  if(act==="add"){
+    var exists=L.some(function(l){return l.fromProfile===p.uid});
+    if(exists){flash(b,"Уже в списке");return}
+    var nl={id:uid(),name:p.company||p.name,kind:p.company?"firm":"person",need:(p.services&&p.services[0])||"",source:"Каталог участников",
+      link:"",contact:p.contact||"",status:"new",note:[p.need,p.about].filter(Boolean).join(". "),created:Date.now(),fromProfile:p.uid,avatar:safeAv(p.avatar)};
+    L.push(nl);persistLead(nl);renderLeads();flash(b,"Добавлено");
+  }
+  if(act==="del"){
+    if(!b.getAttribute("data-armed")){
+      b.setAttribute("data-armed","1");b.textContent="Точно удалить?";
+      setTimeout(function(){if(b.isConnected){b.removeAttribute("data-armed");b.textContent="Удалить профиль"}},3000);
+      return;
+    }
+    try{Promise.resolve(dbh.doc("profiles/"+p.uid).delete()).catch(function(){b.textContent="Не удалось"})}catch(err){b.textContent="Не удалось"}
+  }
+});
+
+/* ---------- подключение к облаку ---------- */
+function connectCloud(){
+  var own=dbh.doc("profiles/"+myId);
+  own.onSnapshot(function(snap){
+    if(snap.exists){
+      P=Object.assign({},snap.data());delete P.localOnly;store.set("ai-profile-v1",P);
+    }else{
+      if(snap.metadata&&snap.metadata.fromCache)return;
+      if(P&&P.localOnly)draft=P;
+      P=null;store.set("ai-profile-v1",null);
+    }
+    applyProfile();
+  },function(){});
+  var timer=setTimeout(function(){
+    if(!peopleLoaded){$("#d-status").setAttribute("data-failed","1");$("#d-status").textContent="Каталог не отвечает. Обновите страницу позже."}
+  },10000);
+  dbh.collection("profiles").onSnapshot(function(snap){
+    clearTimeout(timer);peopleLoaded=true;$("#d-status").removeAttribute("data-failed");
+    PEOPLE=snap.docs.map(function(d){return d.data()}).filter(function(p){return p&&p.name&&p.uid});
+    renderPeople();
+  },function(){clearTimeout(timer);$("#d-status").setAttribute("data-failed","1");$("#d-status").textContent="Не удалось загрузить каталог."});
+  dbh.collection("data/users/"+myId).onSnapshot(function(snap){
+    if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
+    L=snap.docs.map(function(d){return d.data()}).filter(function(x){return x&&x.id});
+    renderLeads();
+  },function(){});
+  try{
+    Promise.resolve(userCap.canEdit&&userCap.canEdit()).then(function(v){isAdmin=!!v;renderPeople()}).catch(function(){});
+  }catch(e){}
+}
+dbReady.then(function(d){
+  if(!d){cloudState="local";updateProfileUi();renderPeople();return}
+  cloudState="cloud";updateProfileUi();connectCloud();
+});
+
+/* ---------- язык интерфейса ---------- */
+(function(){
+var EN={
+"НейроМост":"NeuroBridge","Заказчики и исполнители ИИ в одном месте":"AI clients and providers in one place",
+"Найдите тех, кому нужна помощь с нейросетями":"Find people who need help with AI",
+"Готовые поисковые ссылки на открытые площадки, идеи ниш, первое сообщение и список клиентов по этапам. Всё считается у вас в браузере.":"Ready-made search links to public platforms, niche ideas, a first message and a client list by stage. Everything runs in your browser.",
+"Изменить":"Edit","Поиск":"Search","Ниши":"Niches","Участники":"Members","Сообщения":"Messages","Мой список":"My list","Профиль":"Profile","Разделы":"Sections",
+"Что вы предлагаете и где ищете":"What you offer and where you search","Услуга":"Service","Регион":"Region",
+"Казахстан":"Kazakhstan","Россия":"Russia","Русскоязычные страны":"Russian-speaking countries","Весь мир, на английском":"Worldwide, in English",
+"Город или страна (необязательно)":"City or country (optional)","Поисковик":"Search engine","Яндекс":"Yandex","Свежесть (только Google)":"Freshness (Google only)",
+"За неделю":"Past week","За месяц":"Past month","За год":"Past year","За всё время":"Any time","Своя фраза (необязательно)":"Your own phrase (optional)",
+"В этом разделе нет базы контактов. Каждая кнопка открывает поиск на публичной площадке с готовым запросом: вы видите только то, что люди и компании сами выложили в открытый доступ.":"There is no contact database here. Each button opens a search on a public platform with a ready query: you only see what people and companies posted publicly themselves.",
+"Город для поиска на карте":"City for map search","Без города карта покажет места рядом с вами. Ниши ниже типичны для малого и среднего бизнеса: там много рутины и мало готовых ИИ-решений.":"Without a city the map shows places near you. The niches below are typical for small and medium business: lots of routine, few ready AI solutions.",
+"Где болит больше всего":"Where it hurts most","Что болит":"Pain points","Что предложить":"What to offer","Найти на карте":"Find on map",
+"Только подходящие мне":"Only matching me","Зарегистрированные заказчики и исполнители":"Registered clients and providers","Все":"All","Заказчики":"Clients","Исполнители":"Providers",
+"Ниша (необязательно)":"Niche (optional)","Без ниши":"No niche","Компания адресата":"Recipient's company","Имя адресата":"Recipient's name","Ваше имя":"Your name","Пишу от лица":"Write as",
+"мужского рода":"masculine","женского рода":"feminine","Что вы заметили у них (одна фраза, только правда)":"What you noticed about them (one phrase, truthful only)",
+"Ваш результат или кейс (одно предложение, необязательно)":"Your result or case (one sentence, optional)",
+"Пишите тем, кто публично искал помощь или указал контакт для делового предложения. Не рассылайте одно и то же сотням людей и принимайте отказ с первого раза: так вас чаще читают и реже блокируют.":"Write to people who publicly asked for help or left a contact for business offers. Don't mass-send the same text and accept a no the first time: you get read more and blocked less.",
+"Telegram или WhatsApp":"Telegram or WhatsApp","Копировать":"Copy","Письмо":"Email","Копировать письмо":"Copy email","LinkedIn, заметка к контакту":"LinkedIn connection note","Напоминание через 3–4 дня":"Reminder after 3–4 days",
+"Записать находку":"Add a lead","Фото или логотип (необязательно)":"Photo or logo (optional)","Загрузить фото":"Upload photo","Убрать":"Remove","Убрать фото":"Remove photo","Сменить фото":"Change photo",
+"Имя или компания":"Name or company","Кто это":"Who is it","Фирма":"Company","Человек":"Person","Что нужно":"What they need","Где нашли":"Where found","Ссылка на заявку или сайт":"Link to request or site",
+"Контакт, который они указали публично":"Contact they made public","Заметка":"Note","Добавить в список":"Add to list","Этапы":"Stages","Поиск по списку":"Search the list","Скопировать для таблицы":"Copy for spreadsheet",
+"Не определено":"Not specified","Найден":"Found","Написал":"Messaged","Ответили":"Replied","Созвон":"Call","Предложение":"Proposal","Сделка":"Deal","Отказ":"Declined",
+"Регистрация":"Sign up","Ваш профиль":"Your profile","Фото профиля (необязательно)":"Profile photo (optional)","Фото сохранится вместе с профилем и будет видно другим участникам. Если не загрузить, покажем инициалы.":"The photo is saved with your profile and visible to other members. Without one we show initials.",
+"Вы":"You","Выберите роль":"Choose a role","Заказчик: мне нужна помощь с ИИ":"Client: I need help with AI","Исполнитель: я предлагаю услуги по ИИ":"Provider: I offer AI services",
+"Компания (необязательно)":"Company (optional)","Город или страна":"City or country","Как с вами связаться (увидят другие участники)":"How to contact you (other members will see it)",
+"Что нужно или что вы делаете, одной строкой":"What you need or do, in one line","Услуги":"Services","Коротко о задаче или о себе":"Briefly about the task or yourself",
+"Согласен, что фото, имя, компания, город, услуги, описание и контакт увидят другие зарегистрированные участники.":"I agree that my photo, name, company, city, services, description and contact are visible to other registered members.",
+"Зарегистрироваться":"Sign up","Сохранить":"Save","Сохраняем…":"Saving…","Сохранено.":"Saved.","Удалить профиль":"Delete profile","Точно удалить профиль?":"Really delete profile?","Удалить":"Delete","Точно удалить?":"Really delete?",
+"Заказчик":"Client","Исполнитель":"Provider","Делает":"Does","Нужно":"Needs","Делаю:":"I do:","Нужно:":"Needs:","Контакт:":"Contact:","Ссылка:":"Link:","не указан":"not provided",
+"это вы":"you","подходит вам":"matches you","пример":"example","Составить сообщение":"Write message","Скопировать контакт":"Copy contact","В мой список":"Add to my list","Уже в списке":"Already in list","Добавлено":"Added",
+"Каталог участников":"Members directory","Участник":"Member",
+"Алматы":"Almaty","Айгуль":"Aigul","Название компании":"Company name","Как подписаться":"How to sign","Имя, компания, город":"Name, company, city","Имя, заметка, контакт":"Name, note, contact",
+"например, нужен бот для записи":"e.g. need a booking bot","например, вы принимаете запись по телефону и в мессенджерах":"e.g. you take bookings by phone and in messengers",
+"например, для клиники сократил время ответа с часа до минуты":"e.g. cut a clinic's response time from an hour to a minute","Что именно просят, бюджет, срок":"What exactly they ask, budget, deadline",
+"Список в виде таблицы":"List as a table","Telegram @имя, почта или телефон":"Telegram @name, email or phone","Например: ИИ-видео для рекламы":"E.g. AI video for ads",
+"Что нужно сделать, в какие сроки, или в чём вы сильны и какие проекты делали":"What needs doing and by when, or what you're good at and projects you did",
+"Эти данные видят другие зарегистрированные участники в разделе «Участники».":"Other registered members see this data in the “Members” section.",
+"Создайте профиль, чтобы пользоваться сайтом. Отдельный пароль не нужен: вход идёт через ваш аккаунт Claude.":"Create a profile to use the site. No separate password: you sign in with your Claude account.",
+"Проверяем вход через аккаунт Claude…":"Checking Claude account sign-in…",
+"Список хранится в вашем аккаунте, виден только вам и доступен на любом устройстве.":"The list is stored in your account, visible only to you and available on any device.",
+"Вы вошли через аккаунт Claude. Профиль и ваш список клиентов хранятся в облаке и доступны на любом устройстве.":"You are signed in with your Claude account. Your profile and client list are stored in the cloud and available on any device.",
+"Вход через аккаунт здесь недоступен, поэтому список хранится только в этом браузере. Если очистите данные сайта или откроете страницу на другом устройстве, он будет пустым. Время от времени копируйте его в таблицу.":"Account sign-in is unavailable here, so the list is stored only in this browser. If you clear site data or open the page on another device it will be empty. Copy it to a spreadsheet from time to time.",
+"Вход через аккаунт в этом просмотре недоступен. Профиль сохранится только в этом браузере, а в каталоге участников вас не будет.":"Account sign-in is unavailable in this view. The profile is saved only in this browser and you won't appear in the members directory.",
+"Впишите имя.":"Enter your name.","Выберите, кто вы: заказчик или исполнитель.":"Choose who you are: client or provider.","Напишите одной строкой, что вам нужно или что вы делаете.":"Write in one line what you need or do.",
+"Укажите контакт, по которому с вами можно связаться.":"Provide a contact so people can reach you.","Отметьте хотя бы одну услугу.":"Select at least one service.","Подтвердите согласие на показ данных другим участникам.":"Confirm consent to show your data to other members.",
+"Впишите имя или название компании.":"Enter a name or company.","Скопировано. Вставьте в Google Таблицы или Excel.":"Copied. Paste into Google Sheets or Excel.",
+"Загружаем участников…":"Loading members…","Каталог не отвечает. Обновите страницу позже.":"The directory isn't responding. Refresh later.","Не удалось загрузить каталог.":"Couldn't load the directory.",
+"Ничего не найдено. Сбросьте этап или поиск.":"Nothing found. Reset the stage or search.","Список пуст. Найдите заявку на вкладке «Поиск» и запишите её выше.":"The list is empty. Find a request on the “Search” tab and add it above.",
+"Никого не нашли. Измените фильтры.":"No one found. Change the filters.","Под ваши услуги пока никого нет. Выключите «Только подходящие мне», чтобы увидеть всех.":"No one matches your services yet. Turn off “Only matching me” to see everyone.",
+"Пока здесь никого нет. Ваш профиль появится в списке, как только вы сохраните его, а остальные участники подтянутся по мере регистрации.":"No one here yet. Your profile appears once you save it; others will join as they sign up.",
+"Каталог доступен после входа через аккаунт Claude. В этом просмотре вход недоступен, поэтому участников не видно.":"The directory is available after signing in with a Claude account. Sign-in is unavailable in this view, so members aren't shown.",
+"Чат-боты и ИИ-ассистенты":"Chatbots and AI assistants","Автоматизация процессов":"Process automation","ИИ по базе знаний (LLM, RAG)":"AI on a knowledge base (LLM, RAG)","Обработка документов":"Document processing",
+"Прогнозы и анализ данных (ML)":"Forecasting and data analysis (ML)","Компьютерное зрение":"Computer vision","Контент и изображения с ИИ":"AI content and images","ИИ-видео и анимация":"AI video and animation","Обучение команд работе с ИИ":"Team AI training",
+"Клиники и стоматологии":"Clinics and dental practices","Интернет-магазины":"Online stores","Юристы и бухгалтерские фирмы":"Law and accounting firms","Логистика и склады":"Logistics and warehouses","Недвижимость":"Real estate",
+"Рестораны и кафе":"Restaurants and cafés","Школы и учебные центры":"Schools and training centers","Производство":"Manufacturing","Маркетинговые агентства":"Marketing agencies","Кадровые агентства и HR":"Recruiting and HR",
+"Сети магазинов":"Retail chains","Салоны красоты и фитнес":"Beauty salons and fitness"
+};
+var PAT=[
+[/^Показано (\d+) из (\d+)$/,"Showing $1 of $2"],
+[/^Заказчиков, которым нужны ваши услуги: (\d+)\. Напишите им первыми\.$/,"Clients who need your services: $1. Write to them first."],
+[/^Пока нет заказчиков под ваши услуги\. Они появятся по мере регистрации\.$/,"No clients match your services yet. They will appear as people sign up."],
+[/^Исполнителей под вашу задачу: (\d+)\. Выберите и свяжитесь\.$/,"Providers for your task: $1. Pick one and get in touch."],
+[/^Пока нет исполнителей под вашу задачу\. Они появятся по мере регистрации\.$/,"No providers for your task yet. They will appear as people sign up."],
+[/^добавлен (.+)$/,"added $1"],[/^(\d+) из (\d+)$/,"$1 of $2"]
+];
+var ATTR=["placeholder","aria-label","title"],SKIP=".msg-text,.subject,#search-out,textarea,script,style";
+var mem=new WeakMap(),mem2=new WeakMap(),sw=$("#lang-sw");
+function one(x){if(EN[x]!==undefined)return EN[x];for(var i=0;i<PAT.length;i++)if(PAT[i][0].test(x))return x.replace(PAT[i][0],PAT[i][1]);return x}
+function tr(s){
+  var k=s.trim();if(!k)return s;
+  var r=k.indexOf(" · ")>0?k.split(" · ").map(one).join(" · "):one(k);
+  return r===k?s:s.replace(k,function(){return r});
+}
+function skip(n){var p=n.nodeType===3?n.parentNode:n;return !p||!p.closest||p.closest(SKIP)}
+function doText(n){
+  if(skip(n))return;
+  var m=mem.get(n);
+  if(m&&n.nodeValue===m.en){if(store.get("ai-lang-v1","ru")==="en")return;n.nodeValue=m.ru;mem.delete(n);return}
+  if(LANG!=="en")return;
+  var t=tr(n.nodeValue);if(t!==n.nodeValue){mem.set(n,{ru:n.nodeValue,en:t});n.nodeValue=t}
+}
+function doAttr(e,a){
+  if(!e.hasAttribute||!e.hasAttribute(a)||skip(e))return;
+  var v=e.getAttribute(a),m=mem2.get(e)||{},o=m[a];
+  if(o&&v===o.en){if(LANG==="en")return;e.setAttribute(a,o.ru);delete m[a];return}
+  if(LANG!=="en")return;
+  var t=tr(v);if(t!==v){m[a]={ru:v,en:t};mem2.set(e,m);e.setAttribute(a,t)}
+}
+function run(root){
+  if(root.nodeType===3){doText(root);return}
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n;
+  while((n=w.nextNode()))doText(n);
+  var list=root.querySelectorAll("[placeholder],[aria-label],[title]");
+  Array.prototype.forEach.call(list,function(e){ATTR.forEach(function(a){doAttr(e,a)})});
+  if(root.nodeType===1)ATTR.forEach(function(a){doAttr(root,a)});
+}
+var mo=new MutationObserver(function(ms){
+  mo.disconnect();
+  ms.forEach(function(m){
+    if(m.type==="childList")Array.prototype.forEach.call(m.addedNodes,function(n){if(n.nodeType===1||n.nodeType===3)run(n)});
+    else if(m.type==="characterData")doText(m.target);
+    else doAttr(m.target,m.attributeName);
+  });
+  watch();
+});
+function watch(){mo.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR})}
+function setLang(l){
+  LANG=l;store.set("ai-lang-v1",l);document.documentElement.lang=l;
+  document.title=l==="en"?"NeuroBridge: AI clients and providers":"НейроМост: заказчики и исполнители ИИ";
+  mo.disconnect();renderLeads();run(document.body);watch();
+}
+sw.value=LANG;
+sw.addEventListener("change",function(){setLang(sw.value)});
+if(LANG==="en"){document.documentElement.lang="en";document.title="NeuroBridge: AI clients and providers";run(document.body)}
+watch();
+})();
+
+/* ---------- фон: сеть нейронов ---------- */
+(function(){
+  var cv=document.getElementById("bg-net");
+  if(!cv||!cv.getContext)return;
+  var ctx=cv.getContext("2d"),w=0,h=0,dpr=1,nodes=[],color="#0d6a5b",tick=0,raf=0;
+  var reduce=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function readColor(){
+    try{var c=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();if(c)color=c}catch(e){}
+  }
+  function build(){
+    var n=Math.round(Math.min(95,Math.max(42,w*h/13000)));
+    nodes=[];
+    for(var i=0;i<n;i++)nodes.push({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.28,vy:(Math.random()-.5)*.28,r:1.2+Math.random()*1.7});
+  }
+  function resize(){
+    var nw=window.innerWidth,nh=window.innerHeight;
+    if(nw===w&&Math.abs(nh-h)<120&&nodes.length)return;
+    var first=!nodes.length;
+    w=nw;h=nh;dpr=Math.min(window.devicePixelRatio||1,2);
+    cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    if(first||nodes.length===0||true)build();
+    draw();
+  }
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    var max=Math.min(170,Math.max(125,w/7)),max2=max*max,i,j,a,b,dx,dy,d2;
+    for(i=0;i<nodes.length;i++){
+      a=nodes[i];
+      if(!reduce){
+        a.x+=a.vx;a.y+=a.vy;
+        if(a.x<-10)a.x=w+10;else if(a.x>w+10)a.x=-10;
+        if(a.y<-10)a.y=h+10;else if(a.y>h+10)a.y=-10;
+      }
+    }
+    ctx.strokeStyle=color;ctx.lineWidth=1;
+    for(i=0;i<nodes.length;i++){
+      a=nodes[i];
+      for(j=i+1;j<nodes.length;j++){
+        b=nodes[j];dx=a.x-b.x;dy=a.y-b.y;d2=dx*dx+dy*dy;
+        if(d2<max2){
+          ctx.globalAlpha=(1-Math.sqrt(d2)/max)*.42;
+          ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+        }
+      }
+    }
+    ctx.fillStyle=color;ctx.globalAlpha=.65;
+    for(i=0;i<nodes.length;i++){
+      a=nodes[i];ctx.beginPath();ctx.arc(a.x,a.y,a.r,0,6.2832);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+  function loop(){
+    tick++;if(tick%40===1)readColor();
+    draw();raf=requestAnimationFrame(loop);
+  }
+  function start(){if(!reduce&&!raf)raf=requestAnimationFrame(loop)}
+  function stop(){if(raf){cancelAnimationFrame(raf);raf=0}}
+  readColor();resize();
+  window.addEventListener("resize",resize);
+  document.addEventListener("visibilitychange",function(){if(document.hidden)stop();else start()});
+  if(window.matchMedia){
+    try{window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){readColor();draw()})}catch(e){}
+  }
+  start();
+})();
+
+/* ---------- старт ---------- */
+renderSearch();renderNiches();syncMessageFields();renderMessages();renderLeads();
+renderRoleSeg();fillForm(P);updateProfileUi();renderPeople();
+showTab(location.hash.slice(1));
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
